@@ -34,7 +34,7 @@ stm32:
   requires:
     hal: true           # uses HAL_GetTick
     cmsis: true         # uses __DMB
-    rtos: none          # none, optional, any, freertos, cmsis-os2, threadx
+    rtos: optional      # works the same with no RTOS, FreeRTOS or ThreadX
     hal_modules: []     # only the core tick is needed, which is always built
     c_standard: c11
 

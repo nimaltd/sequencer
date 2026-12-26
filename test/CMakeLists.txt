@@ -26,8 +26,8 @@ target_link_libraries(test_seq PRIVATE seq unity)
 target_include_directories(test_seq PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stub)
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(test_seq PRIVATE -Wall -Wextra -Wpedantic -Werror)
-    target_compile_options(seq PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    target_compile_options(test_seq PRIVATE -Wall -Wextra -Wpedantic -Werror -Wundef -Wformat -Wformat-security)
+    target_compile_options(seq PRIVATE -Wall -Wextra -Wpedantic -Werror -Wundef -Wformat -Wformat-security)
 endif()
 
 add_test(NAME seq COMMAND test_seq)
