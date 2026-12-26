@@ -27,6 +27,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   `target_link_libraries()` are enough. Delete the
   `target_link_libraries(seq PRIVATE stm32cubemx)` line the README asked for
   before. The host tests moved to a CMake project of their own, in `test/`.
+- Everything in a `seq_t` is the library's own, and is in its member `priv` now.
 
 ### Added
 

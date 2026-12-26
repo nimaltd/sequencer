@@ -92,9 +92,9 @@ typedef enum
 
 /*****************************************************************************************************/
 /**
- * @brief State machine handle. Declare one per state machine.
+ * @brief What the library keeps for itself. Not yours to read or to change.
  */
-struct seq_s
+typedef struct
 {
     seq_state_fn_t next_fn;   /**< State function to run next.                    */
     void           *arg;      /**< Handed to next_fn every time it runs.          */
@@ -102,6 +102,17 @@ struct seq_s
     uint32_t       wait_ms;   /**< How long to wait before the next state runs.   */
     uint8_t        entering;  /**< Set until the next state has run once.         */
     uint8_t        first_run; /**< Set during the first run of the current state. */
+
+} seq_priv_t;
+
+/*****************************************************************************************************/
+/**
+ * @brief State machine handle. Declare one per state machine.
+ */
+struct seq_s
+{
+    seq_priv_t priv; /**< The library's own. */
+
 };
 
 /*

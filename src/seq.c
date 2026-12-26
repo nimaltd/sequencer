@@ -96,12 +96,12 @@ void seq_init(seq_t *handle, seq_state_fn_t first_fn, void *arg)
 
     /* This is simply the first transition: no wait, so first_fn runs on the
        next seq_loop(), handed arg the way seq_next() would hand it. */
-    handle->next_fn   = first_fn;
-    handle->arg       = arg;
-    handle->wait_ms   = 0U;
-    handle->time      = HAL_GetTick(); /* Sane value for seq_time() before the first run. */
-    handle->entering  = 1U;
-    handle->first_run = 0U;
+    handle->priv.next_fn   = first_fn;
+    handle->priv.arg       = arg;
+    handle->priv.wait_ms   = 0U;
+    handle->priv.time      = HAL_GetTick(); /* Sane value for seq_time() before the first run. */
+    handle->priv.entering  = 1U;
+    handle->priv.first_run = 0U;
 }
 
 /*****************************************************************************************************/
@@ -122,27 +122,27 @@ void seq_loop(seq_t *handle)
     do
     {
         /* A stopped machine has no state to run. */
-        if (handle->next_fn == NULL)
+        if (handle->priv.next_fn == NULL)
         {
             break;
         }
 
-        if (handle->wait_ms != 0U)
+        if (handle->priv.wait_ms != 0U)
         {
             /* Still waiting, nothing to do. */
-            if ((HAL_GetTick() - handle->time) < handle->wait_ms)
+            if ((HAL_GetTick() - handle->priv.time) < handle->priv.wait_ms)
             {
                 break;
             }
 
             /* The wait is over. Clear it before the state runs, so the state
                itself is free to ask for a new one. */
-            handle->wait_ms = 0U;
+            handle->priv.wait_ms = 0U;
         }
 
         /* With no wait, the state runs on every pass until it moves on. */
         seq_enter(handle);
-        handle->next_fn(handle, handle->arg);
+        handle->priv.next_fn(handle, handle->priv.arg);
     }
     while (false);
 }
@@ -164,17 +164,17 @@ void seq_next(seq_t *handle, seq_state_fn_t next_fn, void *arg, uint32_t wait_ms
     /* The wait counts from this call, not from when the current state
        returns. Nothing blocks while it runs: seq_loop() keeps returning at
        once and keeps serving the task queue. */
-    handle->wait_ms  = wait_ms;
-    handle->time     = HAL_GetTick();
-    handle->next_fn  = next_fn;
+    handle->priv.wait_ms  = wait_ms;
+    handle->priv.time     = HAL_GetTick();
+    handle->priv.next_fn  = next_fn;
 
     /* Only the pointer is kept, so what it points at has to outlive the wait:
        a static, a global or a field of the user's struct, never a local,
        since the caller returns long before the next state runs. */
-    handle->arg      = arg;
+    handle->priv.arg      = arg;
 
     /* The next run is a first run, which seq_first_run() reports. */
-    handle->entering = 1U;
+    handle->priv.entering = 1U;
 }
 
 /*****************************************************************************************************/
@@ -193,9 +193,9 @@ uint32_t seq_time(const seq_t *handle)
     /* A stopped machine has no state to time. Otherwise this counts from
        the last transition asked for, and once the state starts running,
        from its first run, which seq_enter() marks. */
-    if (handle->next_fn != NULL)
+    if (handle->priv.next_fn != NULL)
     {
-        elapsed = HAL_GetTick() - handle->time;
+        elapsed = HAL_GetTick() - handle->priv.time;
     }
 
     return elapsed;
@@ -215,7 +215,7 @@ bool seq_first_run(const seq_t *handle)
     /* Set by seq_enter() for exactly one run after each transition. Checking
        seq_time() for 0 would not do: the main loop can go round many times in
        one millisecond. */
-    return handle->first_run != 0U;
+    return handle->priv.first_run != 0U;
 }
 
 /*****************************************************************************************************/
@@ -230,10 +230,10 @@ void seq_stop(seq_t *handle)
 
     /* No state left to run. The task queue is not touched: it belongs to the
        application, not to this machine, so its tasks keep running. */
-    handle->next_fn   = NULL;
-    handle->wait_ms   = 0U;
-    handle->entering  = 0U;
-    handle->first_run = 0U;
+    handle->priv.next_fn   = NULL;
+    handle->priv.wait_ms   = 0U;
+    handle->priv.entering  = 0U;
+    handle->priv.first_run = 0U;
 }
 
 /*****************************************************************************************************/
@@ -247,7 +247,7 @@ bool seq_running(const seq_t *handle)
 {
     assert_param(handle != NULL);
 
-    return handle->next_fn != NULL;
+    return handle->priv.next_fn != NULL;
 }
 
 /*****************************************************************************************************/
@@ -364,15 +364,15 @@ static void seq_enter(seq_t *handle)
 {
     /* Called before every run. first_run holds for the first run after a
        transition and is cleared on the next, which seq_first_run() reports. */
-    handle->first_run = handle->entering;
+    handle->priv.first_run = handle->priv.entering;
 
     /* The clock restarts on entering only. Restarted on every pass,
        seq_time() would sit at 0 for a state that runs on every loop, and
        every timeout built on it would be dead. */
-    if (handle->entering != 0U)
+    if (handle->priv.entering != 0U)
     {
-        handle->entering = 0U;
-        handle->time     = HAL_GetTick();
+        handle->priv.entering = 0U;
+        handle->priv.time     = HAL_GetTick();
     }
 }
 
